@@ -40,12 +40,49 @@ InternTrack follows a client–server REST architecture with a decoupled React S
 
 ```mermaid
 flowchart LR
-    UI["React Frontend (Vite + Router)"] --> API["Axios / API Layer (VITE_API_URL + JWT Interceptor)"]
-    API --> Routes["Express Routes (/api/auth, /api/applications, /api/health)"]
-    Routes --> AuthMW["Authentication Middleware (JWT Verification)"]
-    AuthMW --> Controllers["Controllers (Business Logic & Validation)"]
-    Controllers --> Models["Mongoose Models (User, Application)"]
-    Models --> DB["MongoDB Atlas"]
+    subgraph Client["React Frontend"]
+        UI["React SPA (Vite + React Router)"]
+        API["Axios API Layer (JWT Interceptors)"]
+        UI --> API
+    end
+
+    subgraph Server["Express REST API"]
+        Gateway["Express Server (CORS + JSON)"]
+
+        subgraph Public["Public Routes"]
+            Health["Health Check (GET /api/health)"]
+            AuthRoute["Auth Routes (POST /api/auth/register, /login)"]
+        end
+
+        subgraph Protected["Protected Routes"]
+            AppRoute["Application CRUD (/api/applications)"]
+            AuthMW["JWT Auth Middleware (auth.middleware.js)"]
+        end
+
+        AuthCtrl["Auth Controller (Validation & Business Logic)"]
+        AppCtrl["Application Controller (Validation, Ownership & Logic)"]
+
+        Gateway --> Health
+        Gateway --> AuthRoute
+        Gateway --> AppRoute
+        AuthRoute --> AuthCtrl
+        AppRoute --> AuthMW
+        AuthMW --> AppCtrl
+    end
+
+    subgraph Database["Database Layer"]
+        UserModel["Mongoose Model: User"]
+        AppModel["Mongoose Model: Application"]
+        DB[("MongoDB Atlas")]
+
+        UserModel --> DB
+        AppModel --> DB
+    end
+
+    API -->|"HTTP / JSON + Bearer JWT"| Gateway
+    AuthMW -->|"Verify User"| UserModel
+    AuthCtrl --> UserModel
+    AppCtrl --> AppModel
 ```
 
 ### Backend Layer Separation
